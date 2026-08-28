@@ -213,4 +213,125 @@ public class ServerPacketTranslator {
     // ---- Ten + mo ta (lore) vat pham trong GUI ----
     //
     // Chi xu ly item CO ten/lore TUY CHINH (hasDisplayName()/hasLore()) -
-    // day
+    // day la phan lon "chi phi thap" vi da so item trong 1 GUI (vd: item
+    // trang tri, khung vien...) khong co text rieng nen bi bo qua ngay lap tuc,
+    // khong ton bat ky request dich nao.
+
+    private void registerGuiItems() {
+        int maxItemsPerPacket = Math.max(1, plugin.getConfig().getInt("packet-translate.max-items-per-packet", 90));
+
+        protocolManager.addPacketListener(new PacketAdapter(plugin, ListenerPriority.NORMAL,
+                PacketType.Play.Server.SET_SLOT) {
+            @Override
+            public void onPacketSending(PacketEvent event) {
+                Player receiver = event.getPlayer();
+                if (!isEnabledFor(receiver)) return;
+                try {
+                    PacketContainer packet = event.getPacket();
+                    ItemStack item = packet.getItemModifier().readSafely(0);
+                    ItemStack translated = translateItem(item, receiver);
+                    if (translated != null) {
+                        packet.getItemModifier().writeSafely(0, translated);
+                    }
+                } catch (Exception e) {
+                    plugin.getLogger().fine("Bo qua SET_SLOT khong the dich: " + e.getMessage());
+                }
+            }
+        });
+
+        protocolManager.addPacketListener(new PacketAdapter(plugin, ListenerPriority.NORMAL,
+                PacketType.Play.Server.WINDOW_ITEMS) {
+            @Override
+            public void onPacketSending(PacketEvent event) {
+                Player receiver = event.getPlayer();
+                if (!isEnabledFor(receiver)) return;
+                try {
+                    PacketContainer packet = event.getPacket();
+                    List<ItemStack> items = packet.getItemListModifier().readSafely(0);
+                    if (items == null || items.isEmpty()) return;
+
+                    // Gioi han so item xu ly moi packet de tranh lag khi mo
+                    // rem/tui do rat lon - cac item vuot gioi han giu nguyen ban goc.
+                    List<ItemStack> newList = new ArrayList<>(items.size());
+                    int processed = 0;
+                    for (ItemStack item : items) {
+                        if (processed < maxItemsPerPacket) {
+                            ItemStack translated = translateItem(item, receiver);
+                            newList.add(translated != null ? translated : item);
+                            processed++;
+                        } else {
+                            newList.add(item);
+                        }
+                    }
+                    packet.getItemListModifier().writeSafely(0, newList);
+                } catch (Exception e) {
+                    plugin.getLogger().fine("Bo qua WINDOW_ITEMS khong the dich: " + e.getMessage());
+                }
+            }
+        });
+    }
+
+    /**
+     * Dich ten + lore cua 1 item neu can. Tra ve null neu item khong can
+     * thay doi (khong co ten/lore, hoac chua co ban dich trong cache) -
+     * truong hop null nghia la GIU NGUYEN item goc, khong ghi de packet.
+     */
+    private ItemStack translateItem(ItemStack item, Player receiver) {
+        if (item == null || item.getType().isAir()) return null;
+
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return null;
+        // Bo qua ngay tu dau neu item khong co text tuy chinh - day la
+        // phan lon cac item trong game, giup tranh chi phi khong can thiet.
+        if (!meta.hasDisplayName() && !meta.hasLore()) return null;
+
+        String lang = targetLangFor(receiver);
+        boolean changed = false;
+
+        ItemStack clone = item.clone();
+        ItemMeta newMeta = clone.getItemMeta();
+        if (newMeta == null) return null;
+
+        if (meta.hasDisplayName()) {
+            Component name = meta.displayName();
+            if (name != null) {
+                String plain = PlainTextComponentSerializer.plainText().serialize(name);
+                String translated = translator.getCachedOrQueue(plain, lang);
+                if (translated != null && !translated.equalsIgnoreCase(plain)) {
+                    newMeta.displayName(Component.text(translated).style(name.style()));
+                    changed = true;
+                }
+            }
+        }
+
+        if (meta.hasLore()) {
+            List<Component> lore = meta.lore();
+            if (lore != null && !lore.isEmpty()) {
+                List<Component> newLore = new ArrayList<>(lore.size());
+                boolean loreChanged = false;
+                for (Component line : lore) {
+                    String plain = PlainTextComponentSerializer.plainText().serialize(line);
+                    if (plain.isBlank()) {
+                        newLore.add(line);
+                        continue;
+                    }
+                    String translated = translator.getCachedOrQueue(plain, lang);
+                    if (translated != null && !translated.equalsIgnoreCase(plain)) {
+                        newLore.add(Component.text(translated).style(line.style()));
+                        loreChanged = true;
+                    } else {
+                        newLore.add(line);
+                    }
+                }
+                if (loreChanged) {
+                    newMeta.lore(newLore);
+                    changed = true;
+                }
+            }
+        }
+
+        if (!changed) return null;
+        clone.setItemMeta(newMeta);
+        return clone;
+    }
+}
