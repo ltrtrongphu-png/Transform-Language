@@ -1,0 +1,60 @@
+# =========================================
+# TransformLanguage - Cau hinh
+# =========================================
+
+# API dich thuat mien phi (MyMemory), khong can API key
+api:
+  endpoint: "https://api.mymemory.translated.net/get"
+  # Dien email tuy chon de tang gioi han request/ngay tu 5000 -> 50000 ky tu
+  email: ""
+  timeout-seconds: 5
+
+# Ngon ngu nguon mac dinh khi dich (auto = tu nhan dien)
+default-source-language: "auto"
+
+auto-translate:
+  # Nguoi choi tu bat bang /transform <lang>, tat bang /transform off
+  enabled-by-default: false
+  # Bo qua tin nhan qua ngan (vd: "ok", "k") de tiet kiem request API
+  min-message-length: 2
+  # Hien ban dich duoi dang dong phu ben duoi tin nhan goc trong chat
+  show-original-message: true
+
+# Dich toan bo packet van ban gui toi client (can ProtocolLib).
+# Neu khong cai ProtocolLib, toan bo muc nay se bi bo qua va plugin
+# chi dich duoc chat (qua ChatListener) nhu binh thuong.
+packet-translate:
+  enabled: true
+  chat-and-actionbar: true   # tin nhan he thong + action bar
+  titles: true                # title/subtitle giua man hinh
+  bossbar: true                # ten thanh mau (boss bar)
+  scoreboard: true             # ten bang diem + prefix/suffix team
+  tablist: true                 # header/footer danh sach nguoi choi (Tab)
+  gui-title: true               # tieu de cua so GUI (ruong, lo nung, de...)
+  gui-items: true               # ten + mo ta (lore) cua vat pham trong GUI
+  # Gioi han so item xu ly trong 1 packet (vd: mo rem lon nhieu item cung luc).
+  # Cac item vuot gioi han se giu nguyen ban goc, khong bi bo trong.
+  max-items-per-packet: 90
+
+# Chong lag khi dich item/GUI: gioi han toc do va so luong yeu cau dich
+# cung luc, ap dung cho TOAN BO tinh nang dich (chat, GUI, item, scoreboard...).
+translation-rate-limit:
+  # So request dich toi da moi giay. Vuot qua se bi bo qua (khong xep hang
+  # cho, khong lam nghen server) va tu dong thu lai o packet/giay tiep theo.
+  max-requests-per-second: 8
+  # So luong HTTP request duoc xu ly dong thoi (kich thuoc thread pool).
+  max-concurrent-http: 4
+
+messages:
+  prefix: "&8[&bTransformLang&8] &r"
+  no-permission: "&cBan khong co quyen su dung lenh nay."
+  usage-translate: "&cSu dung: /translate <ma_ngon_ngu> <noi_dung>"
+  usage-transform: "&cSu dung: /transform <ma_ngon_ngu | off> (vd: /transform vi)"
+  translating: "&7Dang dich..."
+  translate-result: "&a[%from% -> %to%]&f %text%"
+  error: "&cKhong the dich duoc luc nay, vui long thu lai sau."
+  lang-set: "&aDa dat ngon ngu ca nhan thanh: &f%lang%"
+  autotranslate-on: "&aDa bat dich toan bo (chat, GUI, scoreboard,...) sang: &f%lang%"
+  autotranslate-off: "&cDa tat toan bo tinh nang dich."
+  player-only: "&cLenh nay chi danh cho nguoi choi trong game."
+  no-protocollib-warning: "&e[Canh bao] Server chua cai ProtocolLib nen chi dich duoc chat, chua dich duoc GUI/scoreboard/title."

@@ -1,0 +1,25 @@
+name: TransformLanguage
+version: 1.1.0
+main: com.transformlang.plugin.TransformLanguage
+api-version: '1.21'
+author: YourName
+description: Dich toan bo trai nghiem server (chat, GUI, scoreboard, title, boss bar, tab list) sang ngon ngu ca nhan cua tung nguoi choi
+softdepend: [ProtocolLib]
+
+commands:
+  translate:
+    description: Dich nhanh mot doan van ban sang ngon ngu khac
+    usage: /translate <ma_ngon_ngu> <noi_dung>
+    aliases: [tl, dich]
+  transform:
+    description: Dat ngon ngu ca nhan va bat/tat dich toan bo server
+    usage: /transform <ma_ngon_ngu | off>
+    aliases: [setlang, tf]
+
+permissions:
+  transformlanguage.use:
+    description: Cho phep su dung cac lenh dich
+    default: true
+  transformlanguage.admin:
+    description: Cho phep reload/quan ly cau hinh plugin
+    default: op
